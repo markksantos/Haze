@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Hardened Runtime entitlements for notarized, direct-download distribution.
+	  Haze is NOT sandboxed: it taps global mouse events (CGEvent tap) and reads
+	  the frontmost window via the Accessibility API, neither of which is
+	  permitted inside the App Sandbox. For Mac App Store distribution this file
+	  would need to be replaced with a sandboxed entitlement set (and the global
+	  event tap reworked) — see Packaging/README.md.
+	-->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>
