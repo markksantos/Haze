@@ -1,21 +1,42 @@
 Haze — Dim Inactive Monitors
 =============================
 
-Status: Complete
+Status: Functional + packaged; ready to sign/notarize for release
 Started: 2026-02-19
+Last updated: 2026-06-01
 
-Progress:
-- [x] Project structure created
-- [x] Package.swift created
-- [x] Engine: DisplayMonitor.swift
-- [x] Engine: FocusTracker.swift
-- [x] Engine: DimController.swift
-- [x] Engine: Tests (6/6 passing)
-- [x] UI: HazeApp.swift
-- [x] UI: MenuBarView.swift
-- [x] UI: SettingsView.swift
-- [x] UI: HazeSettings.swift
-- [x] UI: HazeViewModel.swift
-- [x] UI: Tests (7/7 passing — 6 UI + 1 settings)
-- [x] init.sh
-- [x] Integration — full build clean, 13 tests pass
+Core engine (HazeEngine):
+- [x] DisplayMonitor.swift  — connected displays + reconfiguration callbacks
+- [x] FocusTracker.swift    — cursor/window focus -> active display (live delay)
+- [x] DimController.swift    — overlay windows + DimPolicy abstraction
+- [x] InactivityMonitor.swift — HID idle time -> dim-everything mode
+- [x] GlobalHotkey.swift     — Carbon ⌘⇧D toggle
+- [x] Tests: 14 engine tests (mocked providers)
+
+UI / app (HazeUI, HazeApp):
+- [x] HazeApp + AppDelegate  — starts/stops engine, accessory activation policy
+- [x] HazeViewModel          — settings -> DimPolicy, wires all callbacks
+- [x] HazeSettingsDimPolicy  — per-display + dim-built-in + idle logic
+- [x] LoginItemManager.swift — SMAppService launch-at-login
+- [x] MenuBarView / SettingsView / HazeSettings
+- [x] Tests: 13 UI/settings tests
+
+Packaging (Packaging/):
+- [x] Info.plist (LSUIElement agent), Hardened Runtime entitlements
+- [x] make_icon.py -> AppIcon.icns
+- [x] build_app.sh -> dist/Haze.app ; make_dmg.sh -> dist/Haze.dmg
+- [x] README with codesign/notarize/Homebrew steps
+
+Landing (landing/):
+- [x] Next.js 14 static export builds clean
+- [x] Download CTAs wired to real link (lib/links.ts)
+- [x] vercel.json for deploy
+
+Total: 27 tests passing, swift build + next build both clean.
+
+Open items (need Mark):
+- [ ] Apple Developer cert -> sign + notarize the DMG for distribution
+- [ ] Decide pricing: landing shows $3.99 but download is a free GitHub release
+      (add Stripe/Gumroad, or make it free and drop the price block)
+- [ ] Domain/subdomain + Vercel deploy of landing
+- [ ] Cut v1.0.0 GitHub Release, attach DMG, set NEXT_PUBLIC_DOWNLOAD_URL

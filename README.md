@@ -1,56 +1,80 @@
-<div align="center">
+# Haze
 
-# 🌫️ Haze
+**Dim the distractions.** Haze is a lightweight macOS menu-bar app that
+automatically dims your inactive monitors so the screen you're working on
+stands out. Move your cursor (or focus a window) onto another display and the
+overlays follow you.
 
-**Dim the distractions. Focus on what matters.**
+- **Menu-bar agent** — no Dock icon, near-zero idle cost.
+- **Follows focus** — tracks the cursor, with the frontmost window as a fallback.
+- **Per-display control** — enable/disable and set a dim level per monitor.
+- **Dim-on-idle** — optionally dim everything after N minutes of inactivity.
+- **Global hotkey** — toggle dimming with ⌘⇧D.
+- **Launch at login** — via the modern `SMAppService` API.
 
-[![Next.js](https://img.shields.io/badge/Next.js-14-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Framer Motion](https://img.shields.io/badge/Framer_Motion-11-0055FF?style=for-the-badge&logo=framer&logoColor=white)](https://www.framer.com/motion/)
+## Architecture
 
-[Features](#-features) · [Getting Started](#-getting-started) · [Tech Stack](#-tech-stack)
+A Swift Package with three targets plus a Next.js landing page:
 
-</div>
-
----
-
-## ✨ Features
-
-- **Focus Tracking** — Automatically detects your active monitor and dims the others so you stay locked in
-- **Smooth Fade Animations** — Configurable transition speed for seamless dimming between displays
-- **Click-Through Overlays** — Dimmed screens stay fully interactive underneath the overlay
-- **Per-Display Opacity** — Fine-tune the dim level for each connected monitor independently
-- **Screenshot Invisible** — Overlays never appear in screenshots or screen recordings
-- **Menu Bar Native** — Lives in your menu bar with a clean popover UI, zero dock clutter
-
-## 🚀 Getting Started
-
-This repo contains the **Next.js landing page** for Haze.
-
-```bash
-# Clone the repository
-git clone https://github.com/markksantos/Haze.git
-cd Haze/landing
-
-# Install dependencies
-npm install
-
-# Start the development server
-npm run dev
+```
+Sources/
+  HazeEngine/   # Pure system logic (no SwiftUI): display + focus tracking,
+                #   the dim overlay windows, inactivity + global hotkey.
+  HazeUI/       # SwiftUI views + the HazeViewModel that binds engine -> UI
+                #   and resolves settings into a DimPolicy.
+  HazeApp/      # @main entry point + AppDelegate (owns the engine lifecycle).
+landing/        # Next.js 14 marketing site (static export, Three.js hero).
+Packaging/      # Info.plist, entitlements, icon, build/DMG scripts.
 ```
 
-## 🛠️ Tech Stack
+The engine is dependency-injected through protocols (`DisplayProviding`,
+`CursorProviding`, `FrontmostWindowProviding`, `OverlayWindowFactory`,
+`IdleTimeProviding`), so all of the core logic is unit-tested with mocks — no
+real displays required. See `Tests/`.
 
-| Category | Technology |
-|----------|-----------|
-| Framework | Next.js 14 |
-| Language | TypeScript 5 |
-| Styling | Tailwind CSS 3 |
-| Animation | Framer Motion 11 |
-| 3D | React Three Fiber + Drei |
-| Icons | Phosphor Icons |
+## Requirements
 
-## 📄 License
+- macOS 13 Ventura or later
+- Xcode command-line tools / Swift 5.9+
+- **Accessibility permission** (granted on first launch) so Haze can read which
+  display the focused window is on. Without it, Haze still follows the cursor.
 
-MIT License © 2025 Mark Santos
+## Build & run (development)
+
+```bash
+swift build          # build all targets
+swift test           # run the test suite (27 tests)
+./init.sh            # build + test + launch the raw binary
+```
+
+> Running the raw SwiftPM binary works for quick checks, but for the correct
+> menu-bar-agent behavior (no Dock icon, login-item support, icon) build the
+> real `.app` bundle below.
+
+## Build the distributable app
+
+```bash
+./Packaging/build_app.sh     # -> dist/Haze.app  (ad-hoc signed; runs locally)
+./Packaging/make_dmg.sh      # -> dist/Haze.dmg
+open dist/Haze.app
+```
+
+For a **signed, notarized** release suitable for download, and for the Homebrew
+cask, see [`Packaging/README.md`](Packaging/README.md).
+
+## Landing page
+
+```bash
+cd landing
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # static export -> landing/out/
+```
+
+Deploys to Vercel as a static site (see `landing/vercel.json`). Set
+`NEXT_PUBLIC_DOWNLOAD_URL` to the release DMG URL once a release is published;
+otherwise the download buttons point at the repo's Releases page.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
