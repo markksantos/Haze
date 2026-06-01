@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SUPPORT_EMAIL } from "@/lib/links";
 
 export const metadata: Metadata = {
   title: "Support — Haze",
@@ -20,10 +21,10 @@ export default function Support() {
             For bug reports, feature requests, or general questions:
           </p>
           <a
-            href="mailto:support@haze.app"
+            href={`mailto:${SUPPORT_EMAIL}`}
             className="inline-flex items-center text-sm text-blue-400 font-medium hover:underline"
           >
-            support@haze.app
+            {SUPPORT_EMAIL}
           </a>
           <p className="text-xs text-gray-400 mt-2">
             We typically respond within 24 hours.
@@ -84,7 +85,7 @@ export default function Support() {
         <section className="rounded-2xl border border-gray-100 bg-white p-6">
           <h2 className="font-semibold text-lg mb-2">System Requirements</h2>
           <ul className="text-sm text-gray-500 space-y-1.5">
-            <li>macOS 14 Sonoma or later</li>
+            <li>macOS 13 Ventura or later</li>
             <li>Any Mac with multiple displays (or a single external display)</li>
             <li>Accessibility permissions required</li>
           </ul>

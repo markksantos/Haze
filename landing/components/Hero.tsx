@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import MonitorDemo from "./MonitorDemo";
+import { DOWNLOAD_URL } from "@/lib/links";
 
 const HeroBackground = dynamic(() => import("./HeroBackground"), {
   ssr: false,
@@ -53,7 +54,7 @@ export default function Hero() {
           transition={{ duration: 0.6, ease: "easeOut", delay: 0.3 }}
         >
           <motion.a
-            href="#pricing"
+            href={DOWNLOAD_URL}
             className="inline-flex items-center px-8 py-3.5 rounded-full bg-blue-400 text-white font-medium text-base shadow-lg shadow-blue-400/25 hover:shadow-blue-400/40 transition-shadow"
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.98 }}

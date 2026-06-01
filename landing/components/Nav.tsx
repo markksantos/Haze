@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { DOWNLOAD_URL } from "@/lib/links";
 
 export default function Nav() {
   return (
@@ -34,7 +35,7 @@ export default function Nav() {
         </div>
 
         <a
-          href="#pricing"
+          href={DOWNLOAD_URL}
           className="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-400 text-white text-sm font-medium shadow-sm shadow-blue-400/20 hover:shadow-blue-400/40 transition-shadow"
         >
           Download
