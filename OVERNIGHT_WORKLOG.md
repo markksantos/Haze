@@ -188,3 +188,55 @@ sign/notarize, the pricing/checkout decision, and the domain + deploy. All of
 those are documented above and in `Packaging/README.md`. The one optional
 code-side follow-up is a Mac-App-Store variant (sandbox + event-tap rework), only
 if MAS distribution is chosen over direct download.
+
+## QA Verification
+
+**Reviewer:** independent QA agent (not the build author).
+**Date:** 2026-06-01
+
+### Commands run
+
+```
+swift build                        # from /Users/markksantos/Developer/Haze
+swift test
+cd landing && npm run build
+plutil -lint dist/Haze.app/Contents/Info.plist
+defaults read dist/Haze.app/Contents/Info.plist LSUIElement
+codesign -v dist/Haze.app
+hdiutil verify dist/Haze.dmg
+```
+
+### Results
+
+| Check | Result |
+|---|---|
+| `swift build` | Build complete (0.12s) — no errors |
+| `swift test` | 27/27 passed, 0 failures |
+| `landing npm run build` | 6 static pages, no errors |
+| `plutil -lint` Info.plist | OK |
+| `LSUIElement` in plist | 1 (true) |
+| `codesign -v` | valid on disk, satisfies Designated Requirement |
+| `hdiutil verify` Haze.dmg | VALID CRC |
+
+### Claim verification
+
+All material claims in the self-report checked out against the actual source and artifacts:
+
+- **AppDelegate wired correctly.** `HazeApp.swift` uses `@NSApplicationDelegateAdaptor(AppDelegate.self)`. `AppDelegate.applicationDidFinishLaunching` calls `NSApp.setActivationPolicy(.accessory)` and `viewModel.start()`. `applicationWillTerminate` calls `viewModel.stop()`. The original bug (engine never starting) is genuinely fixed.
+- **All settings wired end-to-end.** `HazeSettingsDimPolicy` in `HazeViewModel.swift` resolves dim decisions from `HazeSettings` — dim-built-in, per-display enable/level, and inactivity mode all flow through `applyDimming()`. `observeSettings()` subscribes to `settings.objectWillChange` and live-syncs delay, timeout, and login item. Confirmed in source.
+- **InactivityMonitor** implemented in `Sources/HazeEngine/InactivityMonitor.swift` — polls HID idle time via `CGEventSource.secondsSinceLastEventType`, injectable for tests. 3 tests cover it.
+- **GlobalHotkey** implemented in `Sources/HazeEngine/GlobalHotkey.swift` using Carbon Event Manager. Registered as Cmd+Shift+D in `HazeViewModel.registerHotkey()`.
+- **LoginItemManager** uses `SMAppService.mainApp` (macOS 13+). Safe no-op outside a bundle.
+- **App bundle** at `dist/Haze.app` contains MacOS/Haze (arm64 Mach-O), Info.plist (LSUIElement=true, minOS 13.0, com.markstudios.haze), Resources/AppIcon.icns, PkgInfo, and _CodeSignature. Ad-hoc signed.
+- **DMG** passes `hdiutil verify`.
+- **Landing CTAs** — Nav, Hero, Pricing, MidCTA all import `DOWNLOAD_URL` from `lib/links.ts` and bind it to their download anchors. The remaining `#features` / `#pricing` hrefs are in-page anchor scrolls (correct behavior). The logo `href="#"` in Nav is a no-op placeholder but not a download CTA.
+- **Test count** — 27 tests confirmed by `swift test` output (15 engine + 12 UI).
+- **Commits** — 5 commits found in `git log` (excluding the worklog commit added after). Accurately reported.
+
+### Discrepancies
+
+None found. All self-reported claims match reality.
+
+### No fix applied
+
+Build was clean on first attempt. No bounded fix was needed.
