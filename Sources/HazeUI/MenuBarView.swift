@@ -1,0 +1,121 @@
+import SwiftUI
+import HazeEngine
+
+/// Main menu bar popover view.
+public struct MenuBarView: View {
+    @ObservedObject var viewModel: HazeViewModel
+    @ObservedObject var settings: HazeSettings
+    @State private var showSettings = false
+
+    public init(viewModel: HazeViewModel) {
+        self.viewModel = viewModel
+        self.settings = viewModel.settings
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Header with toggle
+            HStack {
+                Text("Haze")
+                    .font(.headline)
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { settings.isEnabled },
+                    set: { viewModel.setEnabled($0) }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+            }
+
+            Divider()
+
+            // Dim level slider
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Dim Level")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                HStack {
+                    Image(systemName: "sun.max")
+                        .foregroundColor(.secondary)
+                    Slider(value: Binding(
+                        get: { settings.dimLevel },
+                        set: { viewModel.setDimLevel($0) }
+                    ), in: 0.1...0.9, step: 0.05)
+                    Image(systemName: "moon.fill")
+                        .foregroundColor(.secondary)
+                }
+                Text("\(Int(settings.dimLevel * 100))%")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            // Delay slider
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Delay")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                Slider(value: $settings.delay, in: 0...3, step: 0.25)
+                Text(String(format: "%.1fs", settings.delay))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Divider()
+
+            // Dim built-in display toggle
+            Toggle("Dim built-in display", isOn: $settings.dimBuiltIn)
+                .font(.subheadline)
+
+            // Connected displays
+            if viewModel.displays.count > 1 {
+                Divider()
+                Text("Displays")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+
+                ForEach(viewModel.displays, id: \.id) { display in
+                    DisplayToggleRow(display: display, settings: settings)
+                }
+            }
+
+            Divider()
+
+            // Footer
+            HStack {
+                Button(action: { showSettings = true }) {
+                    Image(systemName: "gear")
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Button("Quit") {
+                    NSApplication.shared.terminate(nil)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(width: 280)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(settings: settings, displays: viewModel.displays)
+                .frame(minWidth: 450, minHeight: 350)
+        }
+    }
+}
+
+struct DisplayToggleRow: View {
+    let display: DisplayInfo
+    @ObservedObject var settings: HazeSettings
+
+    var isEnabled: Binding<Bool> {
+        Binding(
+            get: { settings.isDisplayEnabled(display.id) },
+            set: { settings.setDisplayEnabled(display.id, enabled: $0) }
+        )
+    }
+
+    var body: some View {
+        Toggle(display.name, isOn: isEnabled)
+            .font(.subheadline)
+    }
+}

@@ -1,0 +1,21 @@
+Haze — Dim Inactive Monitors
+=============================
+
+Status: Complete
+Started: 2026-02-19
+
+Progress:
+- [x] Project structure created
+- [x] Package.swift created
+- [x] Engine: DisplayMonitor.swift
+- [x] Engine: FocusTracker.swift
+- [x] Engine: DimController.swift
+- [x] Engine: Tests (6/6 passing)
+- [x] UI: HazeApp.swift
+- [x] UI: MenuBarView.swift
+- [x] UI: SettingsView.swift
+- [x] UI: HazeSettings.swift
+- [x] UI: HazeViewModel.swift
+- [x] UI: Tests (7/7 passing — 6 UI + 1 settings)
+- [x] init.sh
+- [x] Integration — full build clean, 13 tests pass

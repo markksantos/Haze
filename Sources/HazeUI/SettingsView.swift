@@ -1,0 +1,209 @@
+import SwiftUI
+import HazeEngine
+
+/// Settings window with tabbed interface.
+public struct SettingsView: View {
+    @ObservedObject var settings: HazeSettings
+    let displays: [DisplayInfo]
+
+    public init(settings: HazeSettings, displays: [DisplayInfo]) {
+        self.settings = settings
+        self.displays = displays
+    }
+
+    public var body: some View {
+        TabView {
+            GeneralTab(settings: settings)
+                .tabItem {
+                    Label("General", systemImage: "gear")
+                }
+
+            DisplaysTab(settings: settings, displays: displays)
+                .tabItem {
+                    Label("Displays", systemImage: "display.2")
+                }
+
+            BehaviorTab(settings: settings)
+                .tabItem {
+                    Label("Behavior", systemImage: "brain")
+                }
+
+            AboutTab()
+                .tabItem {
+                    Label("About", systemImage: "info.circle")
+                }
+        }
+        .padding(20)
+    }
+}
+
+// MARK: - General Tab
+
+struct GeneralTab: View {
+    @ObservedObject var settings: HazeSettings
+
+    var body: some View {
+        Form {
+            Toggle("Launch at login", isOn: $settings.launchAtLogin)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Default Dim Level")
+                    .font(.subheadline)
+                HStack {
+                    Slider(value: $settings.dimLevel, in: 0.1...0.9, step: 0.05)
+                    Text("\(Int(settings.dimLevel * 100))%")
+                        .monospacedDigit()
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Default Delay")
+                    .font(.subheadline)
+                HStack {
+                    Slider(value: $settings.delay, in: 0...3, step: 0.25)
+                    Text(String(format: "%.1fs", settings.delay))
+                        .monospacedDigit()
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Global Hotkey")
+                    .font(.subheadline)
+                Text("Press Cmd+Shift+D to toggle dimming")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding()
+    }
+}
+
+// MARK: - Displays Tab
+
+struct DisplaysTab: View {
+    @ObservedObject var settings: HazeSettings
+    let displays: [DisplayInfo]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if displays.isEmpty {
+                Text("No displays detected.")
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(displays, id: \.id) { display in
+                    DisplaySettingsRow(display: display, settings: settings)
+                    Divider()
+                }
+            }
+            Spacer()
+        }
+        .padding()
+    }
+}
+
+struct DisplaySettingsRow: View {
+    let display: DisplayInfo
+    @ObservedObject var settings: HazeSettings
+
+    var isEnabled: Binding<Bool> {
+        Binding(
+            get: { settings.isDisplayEnabled(display.id) },
+            set: { settings.setDisplayEnabled(display.id, enabled: $0) }
+        )
+    }
+
+    var dimLevel: Binding<Double> {
+        Binding(
+            get: { settings.dimLevelForDisplay(display.id) ?? settings.dimLevel },
+            set: { settings.setDimLevel(display.id, level: $0) }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: display.isBuiltIn ? "laptopcomputer" : "display")
+                Text(display.name)
+                    .font(.headline)
+                Spacer()
+                Toggle("", isOn: isEnabled)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+
+            if settings.isDisplayEnabled(display.id) {
+                HStack {
+                    Text("Dim Level")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Slider(value: dimLevel, in: 0.1...0.9, step: 0.05)
+                    Text("\(Int(dimLevel.wrappedValue * 100))%")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .frame(width: 35, alignment: .trailing)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Behavior Tab
+
+struct BehaviorTab: View {
+    @ObservedObject var settings: HazeSettings
+
+    var body: some View {
+        Form {
+            Toggle("Dim built-in display", isOn: $settings.dimBuiltIn)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Inactivity Timeout")
+                    .font(.subheadline)
+                Text("Dim all screens after a period of inactivity")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                HStack {
+                    Slider(value: $settings.inactivityTimeout, in: 0...30, step: 1)
+                    Text(settings.inactivityTimeout == 0 ? "Off" : "\(Int(settings.inactivityTimeout))m")
+                        .monospacedDigit()
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+        }
+        .padding()
+    }
+}
+
+// MARK: - About Tab
+
+struct AboutTab: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: "circle.lefthalf.filled")
+                .font(.system(size: 48))
+                .foregroundColor(.accentColor)
+            Text("Haze")
+                .font(.title)
+                .fontWeight(.bold)
+            Text("Version 1.0.0")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            Text("Dim inactive monitors for distraction-free focus.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .padding()
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {"id": 1, "name": "focus_tracks_cursor_position", "owner": "engine", "status": "passed"},
+    {"id": 2, "name": "focus_tracks_frontmost_window", "owner": "engine", "status": "passed"},
+    {"id": 3, "name": "overlay_covers_full_display", "owner": "engine", "status": "passed"},
+    {"id": 4, "name": "overlay_ignores_mouse_clicks", "owner": "engine", "status": "passed"},
+    {"id": 5, "name": "overlay_fade_animation", "owner": "engine", "status": "passed"},
+    {"id": 6, "name": "display_connect_disconnect_handling", "owner": "engine", "status": "passed"},
+    {"id": 7, "name": "popover_dim_slider_live_preview", "owner": "ui", "status": "passed"},
+    {"id": 8, "name": "per_display_toggle", "owner": "ui", "status": "passed"},
+    {"id": 9, "name": "global_hotkey_toggle", "owner": "ui", "status": "passed"},
+    {"id": 10, "name": "project_builds_clean", "owner": "ui", "status": "passed"}
+  ]
+}

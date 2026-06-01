@@ -1,22 +1,38 @@
-# Environment
+# macOS
+.DS_Store
+
+# Swift / SwiftPM
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+Packages/
+Package.resolved
+
+# Build / distribution artifacts
+dist/
+build/
+*.app
+*.dmg
+*.zip
+
+# Landing page (Next.js)
+landing/node_modules/
+landing/.next/
+landing/out/
+landing/next-env.d.ts
+landing/.vercel/
+
+# Environment variables
 .env
 .env.local
 .env.*.local
+.env.production
+.env.development
 
-# Dependencies
-node_modules/
-
-# Build
-dist/
-build/
-.build/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
+# Secrets / signing
+*.pem
+*.p12
+*.cer
+*.provisionprofile
