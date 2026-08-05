@@ -36,3 +36,6 @@ landing/.vercel/
 *.p12
 *.cer
 *.provisionprofile
+
+# Xcode derived data (alt naming)
+DerivedDataCap/
