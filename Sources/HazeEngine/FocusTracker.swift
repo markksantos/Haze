@@ -108,6 +108,8 @@ public final class FocusTracker {
     /// Debounce before recomputing the active display, in seconds.
     public var dimmingDelay: TimeInterval
     private var delayTimer: Timer?
+    private var pollTimer: Timer?
+    private var lastPolledDisplay: CGDirectDisplayID?
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
 
@@ -128,6 +130,7 @@ public final class FocusTracker {
 
     public func start() {
         startEventTap()
+        startPolling()
         frontmostWindowProvider.startObserving { [weak self] in
             self?.scheduleUpdate()
         }
@@ -136,6 +139,7 @@ public final class FocusTracker {
 
     public func stop() {
         stopEventTap()
+        stopPolling()
         frontmostWindowProvider.stopObserving()
         delayTimer?.invalidate()
         delayTimer = nil
@@ -170,6 +174,33 @@ public final class FocusTracker {
         delayTimer = Timer.scheduledTimer(withTimeInterval: dimmingDelay, repeats: false) { [weak self] _ in
             self?.updateFocus()
         }
+    }
+
+    private func startPolling() {
+        // A lightweight cursor poll makes focus tracking work even when the app is not
+        // trusted for Accessibility / Input Monitoring (in that case the event tap is
+        // created but receives no events). 20 Hz is negligible CPU.
+        stopPolling()
+        lastPolledDisplay = currentCursorDisplay()
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            let display = self.currentCursorDisplay()
+            if display != self.lastPolledDisplay {
+                self.lastPolledDisplay = display
+                self.scheduleUpdate()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
+    }
+
+    private func stopPolling() {
+        pollTimer?.invalidate()
+        pollTimer = nil
+    }
+
+    private func currentCursorDisplay() -> CGDirectDisplayID? {
+        displayProvider.displayContaining(point: cursorProvider.position)
     }
 
     private func startEventTap() {
