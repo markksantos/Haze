@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import AppKit
+import QuartzCore
 
 // MARK: - Overlay Window Protocol
 
@@ -31,14 +32,24 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
 
     public init(displayID: CGDirectDisplayID, frame: CGRect) {
         self.targetDisplayID = displayID
+        // `frame` comes from CGDisplayBounds (Quartz global coordinates: origin top-left of the primary display, +y down),
+        // while NSWindow(contentRect:) expects AppKit screen coordinates (origin bottom-left of the primary display, +y up).
+        // Passing the Quartz rect straight through puts overlays on the wrong display whenever the secondary display is
+        // positioned above/left of the primary one.
+        let primaryHeight = NSScreen.screens.first(where: { $0.frame.origin == .zero })?.frame.height
+            ?? NSScreen.screens.first?.frame.height
+            ?? frame.maxY
         super.init(
-            contentRect: frame,
+            contentRect: Self.appKitFrame(fromQuartzFrame: frame, primaryHeight: primaryHeight),
             styleMask: .borderless,
             backing: .buffered,
             defer: false
         )
 
-        self.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 1)
+        // Sit above the menu bar (mainMenu = 24, statusBar = 25, incl. status items)
+        // so the overlay also dims the menu bar strip of an inactive display.
+        // Clicks still pass through (ignoresMouseEvents = true).
+        self.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         self.backgroundColor = .black
         self.alphaValue = 0
         self.isOpaque = false
@@ -49,11 +60,23 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
         self.isReleasedWhenClosed = false
     }
 
+    /// Converts a rect in Quartz global display coordinates (origin top-left of primary, +y down)
+    /// into AppKit screen coordinates (origin bottom-left of primary, +y up).
+    public static func appKitFrame(fromQuartzFrame frame: CGRect, primaryHeight: CGFloat) -> CGRect {
+        CGRect(
+            x: frame.origin.x,
+            y: primaryHeight - frame.origin.y - frame.height,
+            width: frame.width,
+            height: frame.height
+        )
+    }
+
     public func fadeIn(to opacity: CGFloat, duration: TimeInterval) {
         currentOpacity = opacity
         orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.animator().alphaValue = opacity
         }
     }
@@ -62,6 +85,7 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
         currentOpacity = 0
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             self?.orderOut(nil)
@@ -128,7 +152,7 @@ public final class DimController {
         displayProvider: DisplayProviding,
         overlayFactory: OverlayWindowFactory? = nil,
         opacity: CGFloat = 0.5,
-        animationDuration: TimeInterval = 0.2
+        animationDuration: TimeInterval = 0.5
     ) {
         self.displayProvider = displayProvider
         self.overlayFactory = overlayFactory ?? SystemOverlayFactory()
